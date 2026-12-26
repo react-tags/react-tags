@@ -1,4 +1,4 @@
-import { ReactNode, createRef, memo, useEffect } from 'react';
+import { ReactNode, memo, useEffect, useRef } from 'react';
 import { isEqual, escape } from 'lodash-es';
 import { Tag } from './SingleTag';
 
@@ -88,7 +88,7 @@ interface SuggestionsProps {
 }
 
 const SuggestionsComp = (props: SuggestionsProps) => {
-  const suggestionsContainerRef = createRef<HTMLDivElement>();
+  const suggestionsContainerRef = useRef<HTMLDivElement>(null);
   const {
     labelField,
     minQueryLength,
@@ -97,6 +97,28 @@ const SuggestionsComp = (props: SuggestionsProps) => {
     selectedIndex,
     query,
   } = props;
+
+  useEffect(() => {
+    const list = suggestionsContainerRef.current;
+    const input = list?.previousElementSibling;
+    if (!list || !input) return;
+
+    const updatePlacement = () => {
+      const { top, bottom, height } = input.getBoundingClientRect();
+      const below = window.innerHeight - bottom;
+      const openAbove =
+        below < list.getBoundingClientRect().height && top > below;
+      list.style.translate = openAbove ? `0 calc(-100% - ${height}px)` : '';
+    };
+
+    updatePlacement();
+    window.addEventListener('resize', updatePlacement);
+    window.addEventListener('scroll', updatePlacement, true);
+    return () => {
+      window.removeEventListener('resize', updatePlacement);
+      window.removeEventListener('scroll', updatePlacement, true);
+    };
+  }, [props.suggestions, query, isFocused, minQueryLength]);
 
   useEffect(() => {
     if (!suggestionsContainerRef.current) {

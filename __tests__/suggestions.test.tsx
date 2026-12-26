@@ -172,7 +172,10 @@ describe('Suggestions', () => {
 
     suggestionItems.forEach((li) => {
       Object.defineProperty(li, 'offsetTop', { value: 50, configurable: true });
-      Object.defineProperty(li, 'offsetHeight', { value: 20, configurable: true });
+      Object.defineProperty(li, 'offsetHeight', {
+        value: 20,
+        configurable: true,
+      });
     });
     Object.defineProperty(suggestionsContainer, 'offsetHeight', {
       value: 200,
@@ -238,5 +241,32 @@ describe('Suggestions', () => {
         arePropsEqual(prevProps, { ...nextProps, labelField: 'name' })
       ).to.equal(true);
     });
+  });
+});
+
+describe('suggestion placement', () => {
+  it('moves above the input when space is limited and returns below after scrolling', () => {
+    render(
+      <div>
+        <input data-testid="anchor" />
+        {mockItem()}
+      </div>
+    );
+    const input = screen.getByTestId('anchor');
+    const list = screen.getByTestId('suggestions');
+    const rect = stub(input, 'getBoundingClientRect');
+    rect.returns({
+      top: window.innerHeight - 48,
+      bottom: window.innerHeight - 16,
+      height: 32,
+    } as DOMRect);
+    stub(list, 'getBoundingClientRect').returns({ height: 100 } as DOMRect);
+
+    fireEvent.resize(window);
+    expect(list.style.translate).to.equal('0 calc(-100% - 32px)');
+
+    rect.returns({ top: 12, bottom: 44, height: 32 } as DOMRect);
+    fireEvent.scroll(window);
+    expect(list.style.translate).to.equal('');
   });
 });
